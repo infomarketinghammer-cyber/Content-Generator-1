@@ -1,9 +1,13 @@
 // Vercel runs this file at /api/generate. server.js uses it too when you run locally.
 const KEY = process.env.GEMINI_API_KEY;
 const MODEL = process.env.MODEL || "gemini-3.8-flash";
+<<<<<<< HEAD
 const WAIT = Number(process.env.WAIT_MS) || 8000;
 // "low" thinking makes each page much faster. Set THINKING=off to send no thinking setting.
 const THINKING = process.env.THINKING || "low";
+=======
+const WAIT = Number(process.env.WAIT_MS) || 30000;
+>>>>>>> b723e161b26ef73a0c6f57cf2b61ee086675f872
 const API_URL = process.env.API_URL || `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
 
 const LANGS = ["English", "Hindi", "Hinglish"];
@@ -58,6 +62,7 @@ Email: ${clean(input.email, 200) || "not given"}
 Phone number: ${clean(input.phone, 30) || "not given"}
 Address: ${clean(input.address, 300) || "not given"}
 Language: ${pick(input.lang, LANGS)}
+<<<<<<< HEAD
 Use a friendly tone. Use the contact details and owner's facts above exactly as given, wherever they fit, and never turn a given detail into a placeholder.
 Write original content for an international audience in clear language. Build it around the owner's facts, avoid stock marketing phrases, and do not repeat sentences or ideas that belong on the other pages. Write in detail: 500 to 700 words, with a headline, an introduction, at least 5 sections with subheadings (2 or 3 full paragraphs or a clear list in each) and a call to action. For a FAQ page write at least 10 questions with full answers. For Terms and conditions or Privacy policy write a thorough draft with numbered sections suited to the category, without a sales call to action. Start with the page name in capitals between ===== marks. Plain text only, no markdown symbols. Do not invent facts such as prices, years, awards, policies or customer reviews. Only where such a detail is really needed and not given above, put a short placeholder in square brackets, such as [Year established] or [Cancellation period]; use at most 4 placeholders on this page, and prefer writing around a missing detail. Use exactly the same placeholder wording wherever the same detail repeats, and use square brackets for nothing else.`;
 
@@ -80,6 +85,23 @@ Write original content for an international audience in clear language. Build it
       const hint = (data.error?.details || []).find((d) => d.retryDelay)?.retryDelay;
       const wait = Math.min(hint ? parseFloat(hint) * 1000 + 500 : WAIT * (attempt + 1), 40000);
       await new Promise((done) => setTimeout(done, wait));
+=======
+Use a friendly tone. Use contact details exactly as given; where one is not given, use a placeholder.
+Write original content for an international audience in clear language. Build it around the owner's facts, avoid stock marketing phrases, and do not repeat sentences or ideas that belong on the other pages. Write in detail: 500 to 700 words, with a headline, an introduction, at least 5 sections with subheadings (2 or 3 full paragraphs or a clear list in each) and a call to action. For a FAQ page write at least 10 questions with full answers. For Terms and conditions or Privacy policy write a thorough draft with numbered sections suited to the category, without a sales call to action. Start with the page name in capitals between ===== marks. Plain text only, no markdown symbols. Do not invent facts such as prices, addresses, awards, years, policies or customer reviews. For every such detail, put a short placeholder in square brackets, such as [Phone number] or [Cancellation period]. Use exactly the same placeholder wherever the same detail repeats, and use square brackets for nothing else.`;
+
+  try {
+    let r, data;
+    // Free keys have a per-minute limit, so wait and try again when busy.
+    for (let attempt = 0; attempt < 3; attempt++) {
+      r = await fetch(API_URL, {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-goog-api-key": KEY },
+        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { maxOutputTokens: 16000 } }),
+      });
+      data = await r.json();
+      if (![429, 503].includes(r.status) || attempt === 2) break;
+      await new Promise((done) => setTimeout(done, WAIT));
+>>>>>>> b723e161b26ef73a0c6f57cf2b61ee086675f872
     }
     if (!r.ok) throw new Error(data.error?.message || `API status ${r.status}`);
     const answer = data.candidates?.[0];

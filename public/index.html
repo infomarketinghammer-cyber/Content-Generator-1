@@ -27,11 +27,15 @@ legend{font-weight:600;padding:0;margin-bottom:4px}
 label.opt{display:inline-block;font-weight:400;margin:4px 16px 0 0}
 label.opt input{width:auto}
 #out{white-space:pre-wrap;overflow-wrap:anywhere}
+<<<<<<< HEAD
 #status,#fillmsg{color:var(--muted);margin:8px 0 0}
 mark{background:#ffe58a;color:#17202a;border-radius:3px;padding:0 2px}
 mark.todo{background:transparent;color:var(--accent);outline:1px dashed var(--accent)}
 .hint{font-weight:400;color:var(--muted);font-size:.85rem}
 #retry{margin-left:8px}
+=======
+#status{color:var(--muted);margin:8px 0 0}
+>>>>>>> b723e161b26ef73a0c6f57cf2b61ee086675f872
 </style>
 </head>
 <body>
@@ -67,22 +71,32 @@ mark.todo{background:transparent;color:var(--accent);outline:1px dashed var(--ac
 <label for="lang">Language</label><select id="lang"><option>English</option><option>Hindi</option><option>Hinglish</option></select>
 <button id="go" type="submit" >Generate pages</button>
 <p id="status"></p>
+<<<<<<< HEAD
 <button class="alt" id="retry" type="button" hidden>Retry failed pages</button>
+=======
+>>>>>>> b723e161b26ef73a0c6f57cf2b61ee086675f872
 </form>
 <section class="card" id="result" hidden>
 <div id="out"></div>
 <form id="details" hidden>
 <h2>Add your details</h2>
+<<<<<<< HEAD
 <p class="sub">The AI did not know these details, so it left a blank like [Year established] in the text. Type an answer and press the button: every blank is replaced and shown in yellow. Leave anything blank that you don't know.</p>
 <div id="questions"></div>
 <button type="submit">Add details to content</button>
 <p id="fillmsg"></p>
+=======
+<p class="sub">Answer what you can and leave the rest blank.</p>
+<div id="questions"></div>
+<button type="submit">Add details to content</button>
+>>>>>>> b723e161b26ef73a0c6f57cf2b61ee086675f872
 </form>
 <button class="alt" id="copy" type="button">Copy</button><button class="alt" id="save" type="button">Download .txt</button>
 </section>
 </main>
 <script>
 const $=id=>document.getElementById(id);
+<<<<<<< HEAD
 // How many pages are written at the same time. More is faster, but free API keys allow only a few requests per minute.
 const AT_ONCE=4;
 const BLANK=/\[[^\[\]\n]{1,80}\]/g;
@@ -117,10 +131,26 @@ function showQuestions(){
     small.className="hint";small.textContent=`(appears ${n} time${n>1?"s":""})`;
     input.dataset.key=k;input.value=answers.get(k)||"";
     label.append(small,input);list.append(label);
+=======
+let original="";
+const BLANK=/\[[^\[\]\n]{1,80}\]/g;
+function showFields(text){
+  original=text;
+  const box=$("details"),list=$("questions");
+  list.textContent="";
+  const found=[...new Set(text.match(BLANK)||[])];
+  box.hidden=!found.length;
+  for(const key of found){
+    const label=document.createElement("label"),input=document.createElement("input");
+    label.textContent=key.slice(1,-1);
+    input.dataset.key=key;
+    label.append(input);list.append(label);
+>>>>>>> b723e161b26ef73a0c6f57cf2b61ee086675f872
   }
 }
 $("details").addEventListener("submit",e=>{
   e.preventDefault();
+<<<<<<< HEAD
   let filled=0,places=0;const text=combined();
   for(const i of $("questions").querySelectorAll("input")){
     const v=i.value.trim();
@@ -134,6 +164,13 @@ $("details").addEventListener("submit",e=>{
 });
 
 // ---------- Pages ----------
+=======
+  const values=new Map([...$("questions").querySelectorAll("input")].map(i=>[i.dataset.key,i.value.trim()]));
+  $("out").textContent=original.replace(BLANK,m=>values.get(m)||m);
+  $("status").textContent="Details added to your content.";
+  $("out").scrollIntoView({behavior:"smooth"});
+});
+>>>>>>> b723e161b26ef73a0c6f57cf2b61ee086675f872
 const boxes=()=>[...document.querySelectorAll('input[name="pages"]')];
 const chosen=()=>boxes().filter(b=>b.checked).map(b=>b.value);
 $("count").addEventListener("input",()=>{
@@ -143,6 +180,7 @@ $("count").addEventListener("input",()=>{
 boxes().forEach(b=>b.addEventListener("change",()=>$("count").value=chosen().length));
 const allPages=()=>chosen().concat($("extra").value.split(",").map(v=>v.trim()).filter(Boolean));
 const each=()=>document.querySelector('input[name="each"]:checked').value;
+<<<<<<< HEAD
 
 async function writePage(page,pages){
   const input={page,pages};
@@ -196,6 +234,41 @@ $("form").addEventListener("submit",e=>{
 });
 $("retry").onclick=()=>run($("retry").dataset.idx.split(",").map(Number));
 
+=======
+async function writePage(page,pages){
+  const input={page,pages};
+  for(const id of ["name","category","about","facts","email","phone","address","lang"])input[id]=$(id).value;
+  let r,data;
+  r=await fetch("/api/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(input)});
+  try{data=await r.json();}
+  catch{throw new Error("The server sent an invalid answer (status "+r.status+"). Check the server logs.");}
+  if(!r.ok)throw new Error(data.error);
+  return data;
+}
+$("form").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const services=each()==="yes"?$("about").value.split(",").map(v=>v.trim()).filter(Boolean).map(v=>"Service page: "+v):[];
+  if(!allPages().length&&!services.length){$("status").textContent="Select or type at least one page.";return;}
+  const pages=allPages().concat(services).slice(0,20);
+  $("go").disabled=true;showFields("");$("result").hidden=false;$("out").textContent="";
+  let done="",cut=[],problem="";
+  for(const [i,page] of pages.entries()){
+    $("status").textContent=`Writing page ${i+1} of ${pages.length}: ${page}…`;
+    try{
+      const r=await writePage(page,pages,t=>{$("out").textContent=done+t;});
+      done+=r.text.trim()+"\n\n\n";$("out").textContent=done;
+      if(r.truncated)cut.push(page);
+    }catch(err){
+      problem=err instanceof TypeError?"Can't reach the server. Check that 'node server.js' is still running.":err.message||"Something went wrong.";
+      problem+=` Stopped at "${page}".`;
+      break;
+    }
+  }
+  $("out").textContent=done;$("result").hidden=!done;showFields(done);
+  $("status").textContent=problem||(cut.length?"These pages were cut short: "+cut.join(", "):`Done: ${pages.length} pages written.`);
+  $("go").disabled=false;
+});
+>>>>>>> b723e161b26ef73a0c6f57cf2b61ee086675f872
 $("copy").onclick=async()=>{
   try{await navigator.clipboard.writeText($("out").textContent);$("copy").textContent="Copied";}
   catch{$("copy").textContent="Select the text to copy";}

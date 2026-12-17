@@ -1,5 +1,8 @@
 .env
+<<<<<<< HEAD
 .env.local
 .env.*
 !.env.example
 node_modules/
+=======
+>>>>>>> b723e161b26ef73a0c6f57cf2b61ee086675f872
